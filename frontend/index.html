@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#070c17" />
+  <title>Fog Mode — Will I miss my connection?</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="fog-backdrop" aria-hidden="true">
+    <div class="mist mist-one"></div>
+    <div class="mist mist-two"></div>
+    <div class="mist mist-three"></div>
+  </div>
+
+  <div class="page-shell">
+    <header class="hero">
+      <div class="brand-pill">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span>North India Winter Rail</span>
+      </div>
+      <h1 class="hero-title">Fog Mode</h1>
+      <p class="hero-tagline">Will I miss my connection?</p>
+      <p class="hero-subtitle">
+        Predicts winter fog arrival delays and connection risk for Delhi, UP, Bihar, and Punjab trains.
+      </p>
+    </header>
+
+    <main class="main-stack">
+      <section class="card input-card" aria-labelledby="check-heading">
+        <div class="input-card-header">
+          <h2 id="check-heading" class="section-title">Check your connection</h2>
+          <p class="input-card-sub">Enter your incoming train and transfer window.</p>
+        </div>
+
+        <form id="connection-form" class="connection-form" novalidate>
+          <div class="field-group">
+            <label for="train-input" class="field-label">Train number</label>
+            <select
+              id="train-input"
+              name="train"
+              aria-describedby="train-error"
+              required
+            >
+              <option value="12393" selected>
+                12393 · Sampoorna Kranti Express (Rajendra Nagar → New Delhi)
+              </option>
+              <option value="12303">
+                12303 · Poorva Express (Howrah → Shakurbasti)
+              </option>
+            </select>
+            <p id="train-error" class="field-error" role="alert" hidden></p>
+          </div>
+
+          <div class="field-row">
+            <div class="field-group">
+              <label for="date-input" class="field-label">Journey date</label>
+              <input
+                id="date-input"
+                name="date"
+                type="date"
+                aria-describedby="date-error"
+                required
+              />
+              <p id="date-error" class="field-error" role="alert" hidden></p>
+            </div>
+
+            <div class="field-group">
+              <label for="buffer-input" class="field-label">Time between my trains (minutes)</label>
+              <input
+                id="buffer-input"
+                name="buffer"
+                type="number"
+                inputmode="numeric"
+                min="0"
+                max="1440"
+                step="1"
+                value="45"
+                placeholder="45"
+                aria-describedby="buffer-error"
+                required
+              />
+              <p id="buffer-error" class="field-error" role="alert" hidden></p>
+            </div>
+          </div>
+
+          <button id="check-btn" type="submit" class="primary-btn">
+            <span class="btn-spinner" aria-hidden="true" hidden></span>
+            <span class="btn-text">Check my connection</span>
+          </button>
+        </form>
+      </section>
+
+      <section
+        id="result-card"
+        class="card result-card"
+        aria-labelledby="result-heading"
+        aria-live="polite"
+        aria-busy="false"
+      >
+        <div class="result-top-meta">
+          <div class="train-meta">
+            <h2 id="result-heading" class="train-title">
+              <span id="train-number-display">12393</span>
+              <span class="train-sep" aria-hidden="true">·</span>
+              <span id="train-name-display">Sampoorna Kranti Express</span>
+            </h2>
+          </div>
+          <div class="badge-row">
+            <span id="data-source-badge" class="meta-badge">Sample data</span>
+            <span id="replay-badge" class="meta-badge meta-badge-replay" hidden>
+              Replay of recorded fog day
+            </span>
+          </div>
+        </div>
+
+        <p id="fallback-notice" class="fallback-notice" role="status" hidden>
+          Live API unreachable — showing sample
+        </p>
+
+        <div id="verdict-banner" class="verdict-banner verdict-tight">
+          <div class="verdict-label-group">
+            <span id="verdict-icon" class="verdict-icon" aria-hidden="true">!</span>
+            <div>
+              <span class="verdict-eyebrow">Connection verdict</span>
+              <p id="verdict-text" class="verdict-text">Tight</p>
+            </div>
+          </div>
+          <p id="confidence-text" class="confidence-pill">Confidence: Medium</p>
+        </div>
+
+        <div class="metrics-grid">
+          <div class="metric-tile">
+            <span class="metric-label">Predicted arrival delay</span>
+            <p id="delay-range-display" class="metric-value">40–75 min late</p>
+          </div>
+
+          <div class="metric-tile">
+            <span class="metric-label">Connection buffer remaining</span>
+            <p id="buffer-remaining-display" class="metric-value metric-value-sub">
+              Your 45 min buffer becomes −30 to +5 min
+            </p>
+          </div>
+        </div>
+
+        <div class="conditions-block">
+          <div class="condition-row">
+            <span class="condition-dot" aria-hidden="true"></span>
+            <p id="visibility-display" class="condition-text">
+              Delhi visibility: 800 m — Dense fog
+            </p>
+          </div>
+
+          <div class="alternate-box">
+            <span class="alternate-label">Best alternate</span>
+            <p id="alternate-display" class="alternate-text">
+              Next departure from New Delhi after 14:00 gives you a 2h+ buffer.
+            </p>
+          </div>
+        </div>
+
+        <p class="fine-print">
+          Prediction from live train status + fog visibility + 8 days of recorded fog delays.
+          Seeded replay data is labelled when used.
+        </p>
+      </section>
+
+      <section class="card how-card" aria-labelledby="how-heading">
+        <div class="how-header">
+          <h2 id="how-heading" class="section-title">How it works</h2>
+          <p class="aws-stack-note">
+            Runs on AWS (Lambda, DynamoDB, EventBridge, SNS email alerts)
+          </p>
+        </div>
+
+        <ol class="steps-list">
+          <li class="step-item">
+            <span class="step-num" aria-hidden="true">1</span>
+            <div class="step-body">
+              <h3 class="step-title">Live train status</h3>
+              <p class="step-desc">Reads current running delay across the Delhi–UP–Bihar–Punjab corridor.</p>
+            </div>
+          </li>
+          <li class="step-item">
+            <span class="step-num" aria-hidden="true">2</span>
+            <div class="step-body">
+              <h3 class="step-title">Fog visibility</h3>
+              <p class="step-desc">Checks real-time Delhi visibility and dense fog thresholds.</p>
+            </div>
+          </li>
+          <li class="step-item">
+            <span class="step-num" aria-hidden="true">3</span>
+            <div class="step-body">
+              <h3 class="step-title">Delay range + connection risk</h3>
+              <p class="step-desc">Combines 8 days of recorded fog delays to score your transfer buffer.</p>
+            </div>
+          </li>
+        </ol>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>Built for Winter Hacks on AWS Free Plan. Alerts by email + in-app.</p>
+    </footer>
+  </div>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>
