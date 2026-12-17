@@ -32,8 +32,9 @@ def clean(value):
 
 
 def lambda_handler(event, context):
-    train = str(event.get("train", "12393"))
-    date = event.get("date")  # optional YYYY-MM-DD journey date
+    params = event.get("queryStringParameters") or {}
+    train = str(event.get("train") or params.get("train", "12393"))
+    date = event.get("date") or params.get("date")
     now = datetime.now(timezone.utc)
 
     # 1) Railway Engine live status
