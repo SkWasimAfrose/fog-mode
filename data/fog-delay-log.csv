@@ -1,0 +1,17 @@
+check_date,train_number,train_name,route,arrival_delay_min,delay_status,kanpur_dep_delay_min,fog_summary,source
+2026-12-10,12393,Sampoorna Kranti Express,Rajendra Nagar -> New Delhi,26,expected_not_confirmed,28,"Morning mist/shallow fog, no dense fog; visibility Delhi 6.2km Prayagraj 4.0km Patna 4.7km Amritsar 4.3km; IMD dense fog likely Dec 11-13",NTES
+2026-12-10,12303,Poorva Express,Howrah -> Shakurbasti,24,confirmed_previous_run,,"Not running Thu; last run arrived Wed Dec 9",NTES
+2026-12-11,12393,Sampoorna Kranti Express,Rajendra Nagar -> New Delhi,0,confirmed,19,"IMD dense-fog warning Delhi/Haryana/Punjab Dec 11-14; recovered 19 min en route",RailMitra
+2026-12-11,12303,Poorva Express,Howrah -> Shakurbasti,0,running_on_time_at_check,,"Departed Howrah on time; arrival due Dec 12",RailYatri
+2026-12-12,12393,Sampoorna Kranti Express,Rajendra Nagar -> New Delhi,,not_yet_arrived_at_check,67,"Dense to very dense fog warning Punjab/Haryana/Delhi; dense fog UP",NTES
+2026-12-12,12303,Poorva Express,Howrah -> Shakurbasti,90,confirmed_new_delhi,,"New Delhi 90 min late; Shakurbasti expected ~80 min late",NTES
+2026-12-13,12393,Sampoorna Kranti Express,Rajendra Nagar -> New Delhi,29,expected_not_confirmed,34,"Dense to very dense fog Punjab/UP; Delhi airport visibility 400m at 06:00",NTES
+2026-12-13,12303,Poorva Express,Howrah -> Shakurbasti,167,confirmed_final_shakurbasti,94,"Expected 138 min late at New Delhi at check; final Shakurbasti 167 min late",NTES
+2026-12-14,12393,Sampoorna Kranti Express,Rajendra Nagar -> New Delhi,32,expected_not_confirmed,14,"Very dense fog Punjab/Haryana/Delhi Dec 13-14; lost ~18 min Kanpur-Delhi",NTES
+2026-12-14,12303,Poorva Express,Howrah -> Shakurbasti,7,departed_late_running,,"Departed Howrah 7 min late; arrival due Dec 15",NTES
+2026-12-15,12393,Sampoorna Kranti Express,Rajendra Nagar -> New Delhi,0,confirmed_10_min_early,15,"Dense to very dense fog warning continues; fully recovered 15 min Kanpur-Delhi",NTES
+2026-12-15,12303,Poorva Express,Howrah -> Shakurbasti,25,confirmed_shakurbasti,,"New Delhi on time after recovering from 41 min late at Aligarh; lost time on final leg",NTES
+2026-12-16,12393,Sampoorna Kranti Express,Rajendra Nagar -> New Delhi,24,confirmed,29,"Dense to very dense fog Delhi/Punjab/Haryana Dec 15-16; recovered only 5 min",NTES
+2026-12-16,12303,Poorva Express,Howrah -> Shakurbasti,120,confirmed_new_delhi,,"Patna dep 157 min late; New Delhi 120 min late; Shakurbasti expected ~84 min late at check",NTES
+2026-12-17,12393,Sampoorna Kranti Express,Rajendra Nagar -> New Delhi,148,expected_not_confirmed,33,"Dense fog Delhi/UP/Punjab; dense to very dense Bihar; Delhi Palam visibility 600m 07:00; worst Sampoorna morning; lost ~115 min Kanpur-Delhi",NTES
+2026-12-17,12303,Poorva Express,Howrah -> Shakurbasti,132,confirmed_previous_run_shakurbasti,,"Not running Thu; last run finished Dec 16 Shakurbasti 132 min late (New Delhi 120 min late)",NTES
