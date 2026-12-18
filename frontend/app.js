@@ -37,6 +37,20 @@ const VERDICT_CONFIG = Object.freeze({
 
 const REQUEST_TIMEOUT_MS = 8000;
 
+const TRAIN_NAMES = Object.freeze({
+  "12393": "Sampoorna Kranti Express",
+  "12303": "Poorva Express",
+});
+
+class ApiNotRunningError extends Error {
+  constructor(message) {
+    super(message);
+    this.name = "ApiNotRunningError";
+  }
+}
+
+let lastSubmittedParams = null;
+
 const elements = {
   form: document.getElementById("connection-form"),
   trainInput: document.getElementById("train-input"),
@@ -54,6 +68,10 @@ const elements = {
   dataSourceBadge: document.getElementById("data-source-badge"),
   replayBadge: document.getElementById("replay-badge"),
   fallbackNotice: document.getElementById("fallback-notice"),
+  earlyEstimateBadge: document.getElementById("early-estimate-badge"),
+  notRunningPanel: document.getElementById("not-running-panel"),
+  replayBtn: document.getElementById("replay-btn"),
+  normalResultContent: document.getElementById("normal-result-content"),
   verdictBanner: document.getElementById("verdict-banner"),
   verdictIcon: document.getElementById("verdict-icon"),
   verdictText: document.getElementById("verdict-text"),
@@ -64,11 +82,14 @@ const elements = {
   alternateDisplay: document.getElementById("alternate-display"),
 };
 
-function getTodayLocalISO() {
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const day = String(now.getDate()).padStart(2, "0");
+function getDefaultJourneyDateISO() {
+  const target = new Date();
+  if (target.getHours() < 12) {
+    target.setDate(target.getDate() - 1);
+  }
+  const year = target.getFullYear();
+  const month = String(target.getMonth() + 1).padStart(2, "0");
+  const day = String(target.getDate()).padStart(2, "0");
   return `${year}-${month}-${day}`;
 }
 
@@ -160,14 +181,31 @@ function validateForm() {
 
 function setLoadingState(isLoading) {
   elements.checkBtn.disabled = isLoading;
+  elements.replayBtn.disabled = isLoading;
   elements.btnSpinner.hidden = !isLoading;
   elements.btnText.textContent = isLoading ? "Checking fog & train status…" : "Check my connection";
   elements.resultCard.setAttribute("aria-busy", String(isLoading));
   elements.resultCard.classList.toggle("is-loading", isLoading);
 }
 
+function renderNotRunningState(params) {
+  const trainNumber = String(params.train || SAMPLE_RESPONSE.train);
+  elements.trainNumberDisplay.textContent = trainNumber;
+  elements.trainNameDisplay.textContent = TRAIN_NAMES[trainNumber] || SAMPLE_RESPONSE.train_name;
+
+  elements.dataSourceBadge.hidden = true;
+  elements.replayBadge.hidden = true;
+  elements.fallbackNotice.hidden = true;
+  elements.earlyEstimateBadge.hidden = true;
+  elements.normalResultContent.hidden = true;
+  elements.notRunningPanel.hidden = false;
+}
+
 function renderPrediction(data, options = {}) {
   const { isSample = true, fallbackWarning = false } = options;
+
+  elements.notRunningPanel.hidden = true;
+  elements.normalResultContent.hidden = false;
 
   const verdict = normalizeVerdict(data.verdict);
   const bufferMinutes = Number.isFinite(Number(data.buffer_minutes))
@@ -193,6 +231,13 @@ function renderPrediction(data, options = {}) {
   elements.replayBadge.hidden = data.seeded_replay !== true;
   elements.fallbackNotice.hidden = !fallbackWarning;
 
+  const isNotStarted =
+    data.route_percent !== null &&
+    data.route_percent !== undefined &&
+    data.route_percent !== "" &&
+    Number(data.route_percent) === 0;
+  elements.earlyEstimateBadge.hidden = !isNotStarted;
+
   elements.verdictBanner.className = `verdict-banner ${verdict.className}`;
   elements.verdictIcon.textContent = verdict.icon;
   elements.verdictText.textContent = verdict.label;
@@ -217,13 +262,17 @@ function renderPrediction(data, options = {}) {
   elements.alternateDisplay.textContent = String(data.alternate || SAMPLE_RESPONSE.alternate);
 }
 
-async function fetchPrediction(params) {
+async function fetchPrediction(params, options = {}) {
+  const { replay = false } = options;
   const baseUrl = API_BASE.trim().replace(/\/+$/, "");
   const query = new URLSearchParams({
     train: params.train,
     date: params.date,
     buffer: String(params.buffer),
   });
+  if (replay) {
+    query.set("replay", "1");
+  }
   const url = `${baseUrl}/predict?${query.toString()}`;
 
   const controller = new AbortController();
@@ -237,17 +286,45 @@ async function fetchPrediction(params) {
     });
 
     if (!response.ok) {
-      throw new Error(`HTTP ${response.status}`);
+      throw new ApiNotRunningError(`HTTP ${response.status}`);
     }
 
     const payload = await response.json();
     if (!payload || typeof payload !== "object") {
-      throw new Error("Invalid response payload");
+      throw new ApiNotRunningError("Invalid response payload");
+    }
+
+    if (Object.prototype.hasOwnProperty.call(payload, "error") && payload.error) {
+      throw new ApiNotRunningError("Train not running on selected date");
     }
 
     return payload;
   } finally {
     window.clearTimeout(timeoutId);
+  }
+}
+
+async function runPrediction(params, options = {}) {
+  const { replay = false } = options;
+  lastSubmittedParams = params;
+
+  if (!API_BASE.trim()) {
+    renderPrediction(SAMPLE_RESPONSE, { isSample: true, fallbackWarning: false });
+    return;
+  }
+
+  setLoadingState(true);
+  try {
+    const prediction = await fetchPrediction(params, { replay });
+    renderPrediction(prediction, { isSample: false, fallbackWarning: false });
+  } catch (err) {
+    if (err instanceof ApiNotRunningError) {
+      renderNotRunningState(params);
+    } else {
+      renderPrediction(SAMPLE_RESPONSE, { isSample: true, fallbackWarning: true });
+    }
+  } finally {
+    setLoadingState(false);
   }
 }
 
@@ -257,25 +334,12 @@ async function handleFormSubmit(event) {
   const params = validateForm();
   if (!params) return;
 
-  if (!API_BASE.trim()) {
-    renderPrediction(SAMPLE_RESPONSE, { isSample: true, fallbackWarning: false });
-    return;
-  }
-
-  setLoadingState(true);
-  try {
-    const prediction = await fetchPrediction(params);
-    renderPrediction(prediction, { isSample: false, fallbackWarning: false });
-  } catch (_err) {
-    renderPrediction(SAMPLE_RESPONSE, { isSample: true, fallbackWarning: true });
-  } finally {
-    setLoadingState(false);
-  }
+  await runPrediction(params, { replay: false });
 }
 
 function init() {
   if (!elements.dateInput.value) {
-    elements.dateInput.value = getTodayLocalISO();
+    elements.dateInput.value = getDefaultJourneyDateISO();
   }
 
   if (!elements.bufferInput.value) {
@@ -303,6 +367,13 @@ function init() {
   });
 
   elements.form.addEventListener("submit", handleFormSubmit);
+
+  elements.replayBtn.addEventListener("click", () => {
+    const params = validateForm() || lastSubmittedParams;
+    if (params) {
+      runPrediction(params, { replay: true });
+    }
+  });
 
   // Show sample prediction immediately on load so the page always demos well.
   renderPrediction(SAMPLE_RESPONSE, { isSample: true, fallbackWarning: false });

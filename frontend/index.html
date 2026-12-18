@@ -60,9 +60,12 @@
                 id="date-input"
                 name="date"
                 type="date"
-                aria-describedby="date-error"
+                aria-describedby="date-helper date-error"
                 required
               />
+              <p id="date-helper" class="field-helper">
+                Journey date = the evening your train starts. Morning arrivals started yesterday.
+              </p>
               <p id="date-error" class="field-error" role="alert" hidden></p>
             </div>
 
@@ -119,51 +122,67 @@
           Live API unreachable — showing sample
         </p>
 
-        <div id="verdict-banner" class="verdict-banner verdict-tight">
-          <div class="verdict-label-group">
-            <span id="verdict-icon" class="verdict-icon" aria-hidden="true">!</span>
-            <div>
-              <span class="verdict-eyebrow">Connection verdict</span>
-              <p id="verdict-text" class="verdict-text">Tight</p>
+        <p id="early-estimate-badge" class="early-estimate-badge" role="status" hidden>
+          Train hasn't started yet — this is an early estimate. Check again this evening for a sharper prediction.
+        </p>
+
+        <div id="not-running-panel" class="not-running-panel" hidden>
+          <p class="not-running-title">This train is not running on the selected date.</p>
+          <p class="not-running-desc">
+            12303 Poorva Express does not run on Thursdays. Pick another date, or try the recorded fog-day replay.
+          </p>
+          <button id="replay-btn" type="button" class="secondary-btn">
+            Try recorded replay
+          </button>
+        </div>
+
+        <div id="normal-result-content" class="normal-result-content">
+          <div id="verdict-banner" class="verdict-banner verdict-tight">
+            <div class="verdict-label-group">
+              <span id="verdict-icon" class="verdict-icon" aria-hidden="true">!</span>
+              <div>
+                <span class="verdict-eyebrow">Connection verdict</span>
+                <p id="verdict-text" class="verdict-text">Tight</p>
+              </div>
+            </div>
+            <p id="confidence-text" class="confidence-pill">Confidence: Medium</p>
+          </div>
+
+          <div class="metrics-grid">
+            <div class="metric-tile">
+              <span class="metric-label">Predicted arrival delay</span>
+              <p id="delay-range-display" class="metric-value">40–75 min late</p>
+            </div>
+
+            <div class="metric-tile">
+              <span class="metric-label">Connection buffer remaining</span>
+              <p id="buffer-remaining-display" class="metric-value metric-value-sub">
+                Your 45 min buffer becomes −30 to +5 min
+              </p>
             </div>
           </div>
-          <p id="confidence-text" class="confidence-pill">Confidence: Medium</p>
+
+          <div class="conditions-block">
+            <div class="condition-row">
+              <span class="condition-dot" aria-hidden="true"></span>
+              <p id="visibility-display" class="condition-text">
+                Delhi visibility: 800 m — Dense fog
+              </p>
+            </div>
+
+            <div class="alternate-box">
+              <span class="alternate-label">Best alternate</span>
+              <p id="alternate-display" class="alternate-text">
+                Next departure from New Delhi after 14:00 gives you a 2h+ buffer.
+              </p>
+            </div>
+          </div>
+
+          <p class="fine-print">
+            Prediction from live train status + fog visibility + 8 days of recorded fog delays.
+            Seeded replay data is labelled when used.
+          </p>
         </div>
-
-        <div class="metrics-grid">
-          <div class="metric-tile">
-            <span class="metric-label">Predicted arrival delay</span>
-            <p id="delay-range-display" class="metric-value">40–75 min late</p>
-          </div>
-
-          <div class="metric-tile">
-            <span class="metric-label">Connection buffer remaining</span>
-            <p id="buffer-remaining-display" class="metric-value metric-value-sub">
-              Your 45 min buffer becomes −30 to +5 min
-            </p>
-          </div>
-        </div>
-
-        <div class="conditions-block">
-          <div class="condition-row">
-            <span class="condition-dot" aria-hidden="true"></span>
-            <p id="visibility-display" class="condition-text">
-              Delhi visibility: 800 m — Dense fog
-            </p>
-          </div>
-
-          <div class="alternate-box">
-            <span class="alternate-label">Best alternate</span>
-            <p id="alternate-display" class="alternate-text">
-              Next departure from New Delhi after 14:00 gives you a 2h+ buffer.
-            </p>
-          </div>
-        </div>
-
-        <p class="fine-print">
-          Prediction from live train status + fog visibility + 8 days of recorded fog delays.
-          Seeded replay data is labelled when used.
-        </p>
       </section>
 
       <section class="card how-card" aria-labelledby="how-heading">
