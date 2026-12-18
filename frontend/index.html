@@ -3,8 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#070c17" />
+  <meta name="theme-color" content="#F4F1EA" />
   <title>Fog Mode — Will I miss my connection?</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Radio+Canada+Big:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
@@ -14,213 +20,417 @@
     <div class="mist mist-three"></div>
   </div>
 
-  <div class="page-shell">
-    <header class="hero">
-      <div class="brand-pill">
-        <span class="brand-dot" aria-hidden="true"></span>
-        <span>North India Winter Rail</span>
+  <div class="page-shell" id="page-shell">
+    <!-- Desktop Top Navigation Bar -->
+    <header class="top-nav">
+      <div class="top-nav-left">
+        <div class="brand-lockup">
+          <span class="brand-icon-box" aria-hidden="true">
+            <i class="ph ph-train"></i>
+          </span>
+          <span class="brand-name">Fog Mode</span>
+        </div>
+
+        <div class="brand-pill" role="status">
+          <span class="brand-dot" aria-hidden="true"></span>
+          <span>NORTH INDIA WINTER RAIL</span>
+        </div>
       </div>
-      <h1 class="hero-title">Fog Mode</h1>
-      <p class="hero-tagline">Will I miss my connection?</p>
-      <p class="hero-subtitle">
-        Predicts winter fog arrival delays and connection risk for Delhi, UP, Bihar, and Punjab trains.
-      </p>
+
+      <div class="top-nav-right">
+        <span class="mobile-vis-pill" aria-hidden="true">
+          <i class="ph ph-cloud-fog"></i>
+          <span id="mobile-header-vis">800 m</span>
+        </span>
+        <a href="#how-it-works" class="nav-link-pill">
+          <i class="ph ph-info" aria-hidden="true"></i>
+          <span>How it works</span>
+        </a>
+      </div>
     </header>
 
+    <!-- Editorial Question Header -->
+    <section class="hero">
+      <div class="hero-copy">
+        <h1 class="hero-title">
+          <span class="hero-title-mobile-brand">Fog Mode</span>
+          <span class="hero-tagline">Will I miss my connection?</span>
+        </h1>
+        <p class="hero-subtitle">
+          Predicts winter fog arrival delays and connection risk for Delhi, UP, Bihar, and Punjab trains.
+        </p>
+      </div>
+      <div id="live-visibility-badge" class="corridor-status-pill" hidden>
+        <i class="ph ph-cloud-fog" aria-hidden="true"></i>
+        <span id="live-visibility-badge-text" class="mono-tabular"></span>
+      </div>
+    </section>
+
+    <!-- Mobile Pinned Summary Pill (visible only in .show-result on <= 768px) -->
+    <div class="mobile-summary-bar vellum-panel" id="mobile-summary-bar">
+      <div class="mobile-summary-meta">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span id="mobile-summary-text" class="mono-tabular">12393 · 18 Dec · 45m</span>
+      </div>
+      <button id="mobile-edit-btn" type="button" class="mobile-edit-btn">
+        <i class="ph ph-pencil-simple" aria-hidden="true"></i>
+        <span>Edit</span>
+      </button>
+    </div>
+
     <main class="main-stack">
-      <section class="card input-card" aria-labelledby="check-heading">
-        <div class="input-card-header">
-          <h2 id="check-heading" class="section-title">Check your connection</h2>
-          <p class="input-card-sub">Enter your incoming train and transfer window.</p>
-        </div>
-
-        <form id="connection-form" class="connection-form" novalidate>
-          <div class="field-group">
-            <label for="train-input" class="field-label">Train number</label>
-            <select
-              id="train-input"
-              name="train"
-              aria-describedby="train-error"
-              required
-            >
-              <option value="12393" selected>
-                12393 · Sampoorna Kranti Express (Rajendra Nagar → New Delhi)
-              </option>
-              <option value="12303">
-                12303 · Poorva Express (Howrah → Shakurbasti)
-              </option>
-            </select>
-            <p id="train-error" class="field-error" role="alert" hidden></p>
+      <div class="bento-grid">
+        <!-- Left Column: Input Console -->
+        <section class="card vellum-panel input-card" aria-labelledby="check-heading">
+          <div class="input-card-header">
+            <h2 id="check-heading" class="section-title">Check your connection</h2>
+            <span class="console-tag">TIMETABLE</span>
           </div>
 
-          <div class="field-row">
+          <form id="connection-form" class="connection-form" novalidate>
             <div class="field-group">
-              <label for="date-input" class="field-label">Journey date</label>
-              <input
-                id="date-input"
-                name="date"
-                type="date"
-                aria-describedby="date-helper date-error"
-                required
-              />
-              <p id="date-helper" class="field-helper">
-                Journey date = the evening your train starts. Morning arrivals started yesterday.
-              </p>
-              <p id="date-error" class="field-error" role="alert" hidden></p>
+              <label for="train-select-trigger" class="field-label">Incoming train</label>
+              <div class="custom-select-wrap" id="train-select-wrap">
+                <select
+                  id="train-input"
+                  name="train"
+                  class="sr-only"
+                  tabindex="-1"
+                  aria-hidden="true"
+                  aria-describedby="train-error"
+                  required
+                >
+                  <option value="12393" selected>
+                    12393 · Sampoorna Kranti Express (Rajendra Nagar → New Delhi)
+                  </option>
+                  <option value="12303">
+                    12303 · Poorva Express (Howrah → Shakurbasti)
+                  </option>
+                </select>
+                <button
+                  id="train-select-trigger"
+                  type="button"
+                  class="custom-field-trigger"
+                  role="combobox"
+                  aria-expanded="false"
+                  aria-haspopup="listbox"
+                  aria-controls="train-listbox"
+                >
+                  <i class="ph ph-train input-icon" aria-hidden="true"></i>
+                  <span id="train-trigger-label" class="trigger-text mono-tabular">
+                    12393 · Sampoorna Kranti Express (Rajendra Nagar → New Delhi)
+                  </span>
+                  <i class="ph ph-caret-down trigger-caret" aria-hidden="true"></i>
+                </button>
+                <ul
+                  id="train-listbox"
+                  class="vellum-popover custom-listbox"
+                  role="listbox"
+                  aria-label="Incoming train"
+                  hidden
+                ></ul>
+              </div>
+              <p id="train-error" class="field-error" role="alert" hidden></p>
             </div>
 
-            <div class="field-group">
-              <label for="buffer-input" class="field-label">Time between my trains (minutes)</label>
-              <input
-                id="buffer-input"
-                name="buffer"
-                type="number"
-                inputmode="numeric"
-                min="0"
-                max="1440"
-                step="1"
-                value="45"
-                placeholder="45"
-                aria-describedby="buffer-error"
-                required
-              />
-              <p id="buffer-error" class="field-error" role="alert" hidden></p>
-            </div>
-          </div>
+            <div class="field-row">
+              <div class="field-group">
+                <label for="date-picker-trigger" class="field-label">Journey date</label>
+                <div class="custom-date-wrap" id="date-picker-wrap">
+                  <input
+                    id="date-input"
+                    name="date"
+                    type="date"
+                    class="sr-only"
+                    tabindex="-1"
+                    aria-hidden="true"
+                    aria-describedby="date-helper date-error"
+                    required
+                  />
+                  <button
+                    id="date-picker-trigger"
+                    type="button"
+                    class="custom-field-trigger"
+                    aria-expanded="false"
+                    aria-haspopup="dialog"
+                    aria-controls="date-popover"
+                  >
+                    <i class="ph ph-calendar-blank input-icon" aria-hidden="true"></i>
+                    <span id="date-trigger-label" class="trigger-text mono-tabular">18 Dec 2026</span>
+                    <i class="ph ph-caret-down trigger-caret" aria-hidden="true"></i>
+                  </button>
+                  <div
+                    id="date-popover"
+                    class="vellum-popover date-popover"
+                    role="dialog"
+                    aria-label="Choose journey date"
+                    hidden
+                  >
+                    <div class="date-popover-header">
+                      <span id="date-month-label" class="date-month-label">December 2026</span>
+                      <div class="date-nav-group">
+                        <button id="date-prev-month" type="button" class="date-nav-btn" aria-label="Previous month">
+                          <i class="ph ph-caret-left" aria-hidden="true"></i>
+                        </button>
+                        <button id="date-next-month" type="button" class="date-nav-btn" aria-label="Next month">
+                          <i class="ph ph-caret-right" aria-hidden="true"></i>
+                        </button>
+                      </div>
+                    </div>
+                    <div class="date-weekdays mono-tabular" aria-hidden="true">
+                      <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
+                    </div>
+                    <div id="date-grid" class="date-grid mono-tabular" role="grid"></div>
+                    <div class="date-popover-footer">
+                      <button id="date-clear-btn" type="button" class="date-action-btn">Clear</button>
+                      <button id="date-today-btn" type="button" class="date-action-btn date-action-primary">Today</button>
+                    </div>
+                  </div>
+                </div>
+                <p id="date-helper" class="field-helper">
+                  Journey date = the evening your train starts. Morning arrivals started yesterday.
+                </p>
+                <p id="date-error" class="field-error" role="alert" hidden></p>
+              </div>
 
-          <button id="check-btn" type="submit" class="primary-btn">
-            <span class="btn-spinner" aria-hidden="true" hidden></span>
-            <span class="btn-text">Check my connection</span>
-          </button>
-        </form>
-      </section>
-
-      <section
-        id="result-card"
-        class="card result-card"
-        aria-labelledby="result-heading"
-        aria-live="polite"
-        aria-busy="false"
-      >
-        <div class="result-top-meta">
-          <div class="train-meta">
-            <h2 id="result-heading" class="train-title">
-              <span id="train-number-display">12393</span>
-              <span class="train-sep" aria-hidden="true">·</span>
-              <span id="train-name-display">Sampoorna Kranti Express</span>
-            </h2>
-          </div>
-          <div class="badge-row">
-            <span id="data-source-badge" class="meta-badge">Sample data</span>
-            <span id="replay-badge" class="meta-badge meta-badge-replay" hidden>
-              Replay of recorded fog day
-            </span>
-          </div>
-        </div>
-
-        <p id="fallback-notice" class="fallback-notice" role="status" hidden>
-          Live API unreachable — showing sample
-        </p>
-
-        <p id="early-estimate-badge" class="early-estimate-badge" role="status" hidden>
-          Train hasn't started yet — this is an early estimate. Check again this evening for a sharper prediction.
-        </p>
-
-        <div id="not-running-panel" class="not-running-panel" hidden>
-          <p class="not-running-title">This train is not running on the selected date.</p>
-          <p class="not-running-desc">
-            12303 Poorva Express does not run on Thursdays. Pick another date, or try the recorded fog-day replay.
-          </p>
-          <button id="replay-btn" type="button" class="secondary-btn">
-            Try recorded replay
-          </button>
-        </div>
-
-        <div id="normal-result-content" class="normal-result-content">
-          <div id="verdict-banner" class="verdict-banner verdict-tight">
-            <div class="verdict-label-group">
-              <span id="verdict-icon" class="verdict-icon" aria-hidden="true">!</span>
-              <div>
-                <span class="verdict-eyebrow">Connection verdict</span>
-                <p id="verdict-text" class="verdict-text">Tight</p>
+              <div class="field-group">
+                <label for="buffer-input" class="field-label">Time between my trains (minutes)</label>
+                <div class="input-with-icon input-with-unit">
+                  <i class="ph ph-clock input-icon" aria-hidden="true"></i>
+                  <input
+                    id="buffer-input"
+                    name="buffer"
+                    type="number"
+                    inputmode="numeric"
+                    min="0"
+                    max="1440"
+                    step="1"
+                    value="45"
+                    placeholder="45"
+                    aria-describedby="buffer-error"
+                    required
+                  />
+                  <span class="input-unit" aria-hidden="true">MIN</span>
+                </div>
+                <p id="buffer-error" class="field-error" role="alert" hidden></p>
               </div>
             </div>
-            <p id="confidence-text" class="confidence-pill">Confidence: Medium</p>
+
+            <div class="chip-grid" role="group" aria-label="Quick transfer window">
+              <button type="button" data-buffer="30" class="buffer-chip">30m</button>
+              <button type="button" data-buffer="45" class="buffer-chip is-active">45m</button>
+              <button type="button" data-buffer="60" class="buffer-chip">60m</button>
+              <button type="button" data-buffer="90" class="buffer-chip">90m</button>
+            </div>
+
+            <button id="check-btn" type="submit" class="primary-btn">
+              <span class="btn-spinner" aria-hidden="true" hidden></span>
+              <i class="ph ph-compass btn-icon" aria-hidden="true"></i>
+              <span class="btn-text">Check my connection</span>
+            </button>
+          </form>
+
+          <!-- Mobile Input View Environmental Corridor Bar -->
+          <div class="mobile-env-strip">
+            <div class="mobile-env-left">
+              <i class="ph ph-eye" aria-hidden="true"></i>
+              <span id="mobile-env-vis" class="mono-tabular">Delhi visibility: 800 m</span>
+            </div>
+            <span id="mobile-env-label" class="mobile-env-tag">DENSE FOG</span>
+          </div>
+        </section>
+
+        <!-- Right Column: Verdict & Telemetry Bento -->
+        <section
+          id="result-card"
+          class="result-column state-tight"
+          aria-labelledby="result-heading"
+          aria-live="polite"
+          aria-busy="false"
+        >
+          <!-- Header Strip -->
+          <div class="card vellum-panel result-top-meta">
+            <div class="train-meta">
+              <span class="brand-dot" aria-hidden="true"></span>
+              <h2 id="result-heading" class="train-title">
+                <span id="train-number-display">12393</span>
+                <span class="train-sep" aria-hidden="true">·</span>
+                <span id="train-name-display">Sampoorna Kranti Express</span>
+              </h2>
+            </div>
+            <div class="badge-row">
+              <span id="data-source-badge" class="meta-badge" hidden>Sample data</span>
+              <span id="replay-badge" class="meta-badge meta-badge-replay" hidden>
+                Replay of recorded fog day
+              </span>
+            </div>
           </div>
 
-          <div class="metrics-grid">
-            <div class="metric-tile">
-              <span class="metric-label">Predicted arrival delay</span>
-              <p id="delay-range-display" class="metric-value">40–75 min late</p>
-            </div>
-
-            <div class="metric-tile">
-              <span class="metric-label">Connection buffer remaining</span>
-              <p id="buffer-remaining-display" class="metric-value metric-value-sub">
-                Your 45 min buffer becomes −30 to +5 min
-              </p>
-            </div>
-          </div>
-
-          <div class="conditions-block">
-            <div class="condition-row">
-              <span class="condition-dot" aria-hidden="true"></span>
-              <p id="visibility-display" class="condition-text">
-                Delhi visibility: 800 m — Dense fog
-              </p>
-            </div>
-
-            <div class="alternate-box">
-              <span class="alternate-label">Best alternate</span>
-              <p id="alternate-display" class="alternate-text">
-                Next departure from New Delhi after 14:00 gives you a 2h+ buffer.
-              </p>
-            </div>
-          </div>
-
-          <p class="fine-print">
-            Prediction from live train status + fog visibility + 8 days of recorded fog delays.
-            Seeded replay data is labelled when used.
+          <p id="fallback-notice" class="fallback-notice" role="status" hidden>
+            Live API unreachable — showing sample
           </p>
-        </div>
-      </section>
 
-      <section class="card how-card" aria-labelledby="how-heading">
-        <div class="how-header">
-          <h2 id="how-heading" class="section-title">How it works</h2>
-          <p class="aws-stack-note">
-            Runs on AWS (Lambda, DynamoDB, EventBridge, SNS email alerts)
+          <p id="early-estimate-badge" class="early-estimate-badge" role="status" hidden>
+            Train hasn't started yet — this is an early estimate. Check again this evening for a sharper prediction.
           </p>
-        </div>
+
+          <div id="not-running-panel" class="card vellum-panel not-running-panel" hidden>
+            <p class="not-running-title">This train is not running on the selected date.</p>
+            <p class="not-running-desc">
+              12303 Poorva Express does not run on Thursdays. Pick another date, or try the recorded fog-day replay.
+            </p>
+            <button id="replay-btn" type="button" class="secondary-btn">
+              <i class="ph ph-clock-counter-clockwise" aria-hidden="true"></i>
+              <span>Try recorded replay</span>
+            </button>
+          </div>
+
+          <div id="normal-result-content" class="normal-result-content">
+            <!-- Hero Verdict Module -->
+            <div id="verdict-banner" class="frost-hairline verdict-banner verdict-tight state-tight">
+              <div class="verdict-top-row">
+                <div class="verdict-label-group">
+                  <div class="verdict-icon-box" aria-hidden="true">
+                    <i id="verdict-ph-icon" class="ph ph-warning"></i>
+                    <span id="verdict-icon" class="verdict-icon sr-only">!</span>
+                  </div>
+                  <div class="verdict-text-stack">
+                    <span class="verdict-eyebrow">Connection verdict</span>
+                    <p id="verdict-text" class="verdict-text">Checking…</p>
+                  </div>
+                </div>
+
+                <p id="confidence-text" class="confidence-pill">Confidence: —</p>
+              </div>
+
+              <!-- Visual Buffer Depletion Gauge -->
+              <div class="gauge-block">
+                <div class="gauge-header">
+                  <span class="gauge-label">Buffer depletion risk</span>
+                  <span id="gauge-caption" class="gauge-caption mono-tabular">Checking live status…</span>
+                </div>
+                <div class="gauge-track" aria-hidden="true">
+                  <div id="gauge-fill" class="gauge-fill" style="width: 0%;"></div>
+                </div>
+                <div class="gauge-scale mono-tabular" aria-hidden="true">
+                  <span>SAFE</span>
+                  <span>TIGHT</span>
+                  <span>MISSED</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 2-Column Metric Tiles -->
+            <div class="metrics-grid">
+              <article class="card vellum-panel metric-tile">
+                <div class="metric-header">
+                  <span class="metric-label">Predicted arrival delay</span>
+                  <i class="ph ph-hourglass-medium metric-icon" aria-hidden="true"></i>
+                </div>
+                <p id="delay-range-display" class="metric-value mono-tabular">—</p>
+                <span id="delay-footnote" class="metric-footnote">Based on live status, fog visibility &amp; 8-day fog log</span>
+              </article>
+
+              <article class="card vellum-panel metric-tile">
+                <div class="metric-header">
+                  <span class="metric-label">Connection buffer remaining</span>
+                  <i class="ph ph-arrows-left-right metric-icon metric-icon-verdict" aria-hidden="true"></i>
+                </div>
+                <p id="buffer-remaining-display" class="metric-value metric-value-sub mono-tabular">
+                  Checking transfer buffer…
+                </p>
+                <div class="buffer-bar-wrap" aria-hidden="true">
+                  <div class="buffer-bar-track">
+                    <div id="buffer-risk-bar" class="buffer-risk-fill" style="width: 75%;"></div>
+                    <div id="buffer-safe-bar" class="buffer-safe-fill" style="width: 25%;"></div>
+                  </div>
+                </div>
+              </article>
+            </div>
+
+            <!-- Environmental Signal Strip -->
+            <div class="frost-hairline conditions-strip">
+              <div class="condition-row">
+                <i class="ph ph-eye condition-icon" aria-hidden="true"></i>
+                <p id="visibility-display" class="condition-text mono-tabular">
+                  Delhi visibility: 800 m — Dense fog
+                </p>
+              </div>
+              <div class="fog-meter" aria-label="Fog density meter">
+                <div class="fog-bars" id="fog-bars" aria-hidden="true">
+                  <span class="fog-bar is-active-1"></span>
+                  <span class="fog-bar is-active-2"></span>
+                  <span class="fog-bar is-active-3"></span>
+                  <span class="fog-bar is-active-4"></span>
+                  <span class="fog-bar"></span>
+                </div>
+                <span id="fog-meter-label" class="fog-meter-label mono-tabular">DENSE</span>
+              </div>
+            </div>
+
+            <!-- Highlighted Action Callout -->
+            <div class="vellum-panel alternate-box">
+              <div class="alternate-content">
+                <span class="alternate-label">Best alternate</span>
+                <p id="alternate-display" class="alternate-text">
+                  Next departure from New Delhi after 14:00 gives you a 2h+ buffer.
+                </p>
+              </div>
+              <i class="ph ph-arrow-right alternate-arrow" aria-hidden="true"></i>
+            </div>
+
+            <p class="fine-print">
+              Prediction from live train status + fog visibility + 8 days of recorded fog delays.
+              Seeded replay data is labelled when used.
+            </p>
+          </div>
+        </section>
+      </div>
+
+      <!-- Bottom Architectural Rail / Mobile Collapsible Accordion -->
+      <details id="how-it-works" class="card vellum-panel how-card" open>
+        <summary class="how-header">
+          <div class="how-title-group">
+            <i class="ph ph-flow-arrow how-icon" aria-hidden="true"></i>
+            <h2 id="how-heading" class="section-title">How it works</h2>
+          </div>
+          <div class="how-right-group">
+            <p class="aws-stack-note">
+              Runs on AWS (Lambda, DynamoDB, EventBridge, SNS email alerts)
+            </p>
+            <i class="ph ph-caret-down how-caret" aria-hidden="true"></i>
+          </div>
+        </summary>
 
         <ol class="steps-list">
           <li class="step-item">
-            <span class="step-num" aria-hidden="true">1</span>
+            <span class="step-num mono-tabular" aria-hidden="true">1</span>
             <div class="step-body">
               <h3 class="step-title">Live train status</h3>
               <p class="step-desc">Reads current running delay across the Delhi–UP–Bihar–Punjab corridor.</p>
             </div>
           </li>
           <li class="step-item">
-            <span class="step-num" aria-hidden="true">2</span>
+            <span class="step-num mono-tabular" aria-hidden="true">2</span>
             <div class="step-body">
               <h3 class="step-title">Fog visibility</h3>
               <p class="step-desc">Checks real-time Delhi visibility and dense fog thresholds.</p>
             </div>
           </li>
           <li class="step-item">
-            <span class="step-num" aria-hidden="true">3</span>
+            <span class="step-num mono-tabular" aria-hidden="true">3</span>
             <div class="step-body">
               <h3 class="step-title">Delay range + connection risk</h3>
               <p class="step-desc">Combines 8 days of recorded fog delays to score your transfer buffer.</p>
             </div>
           </li>
         </ol>
-      </section>
+      </details>
     </main>
 
     <footer class="site-footer">
       <p>Built for Winter Hacks on AWS Free Plan. Alerts by email + in-app.</p>
+      <span class="footer-version mono-tabular">FOG MODE · v2.0</span>
     </footer>
   </div>
 

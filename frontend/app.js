@@ -22,16 +22,22 @@ const VERDICT_CONFIG = Object.freeze({
     label: "Safe",
     icon: "✓",
     className: "verdict-safe",
+    stateClass: "state-safe",
+    phIcon: "ph ph-check-circle",
   },
   tight: {
     label: "Tight",
     icon: "!",
     className: "verdict-tight",
+    stateClass: "state-tight",
+    phIcon: "ph ph-warning",
   },
   miss: {
     label: "Likely to miss",
     icon: "✕",
     className: "verdict-miss",
+    stateClass: "state-missed",
+    phIcon: "ph ph-x-circle",
   },
 });
 
@@ -50,6 +56,7 @@ class ApiNotRunningError extends Error {
 }
 
 let lastSubmittedParams = null;
+let lastCompletedKey = null;
 
 const elements = {
   form: document.getElementById("connection-form"),
@@ -74,12 +81,43 @@ const elements = {
   normalResultContent: document.getElementById("normal-result-content"),
   verdictBanner: document.getElementById("verdict-banner"),
   verdictIcon: document.getElementById("verdict-icon"),
+  verdictPhIcon: document.getElementById("verdict-ph-icon"),
   verdictText: document.getElementById("verdict-text"),
   confidenceText: document.getElementById("confidence-text"),
   delayRangeDisplay: document.getElementById("delay-range-display"),
   bufferRemainingDisplay: document.getElementById("buffer-remaining-display"),
   visibilityDisplay: document.getElementById("visibility-display"),
   alternateDisplay: document.getElementById("alternate-display"),
+  gaugeFill: document.getElementById("gauge-fill"),
+  gaugeCaption: document.getElementById("gauge-caption"),
+  bufferRiskBar: document.getElementById("buffer-risk-bar"),
+  bufferSafeBar: document.getElementById("buffer-safe-bar"),
+  fogBars: document.getElementById("fog-bars"),
+  fogMeterLabel: document.getElementById("fog-meter-label"),
+  mobileSummaryText: document.getElementById("mobile-summary-text"),
+  mobileEditBtn: document.getElementById("mobile-edit-btn"),
+  mobileHeaderVis: document.getElementById("mobile-header-vis"),
+  mobileEnvVis: document.getElementById("mobile-env-vis"),
+  mobileEnvLabel: document.getElementById("mobile-env-label"),
+  howDetails: document.getElementById("how-it-works"),
+  bufferChips: document.querySelectorAll(".buffer-chip"),
+  trainSelectWrap: document.getElementById("train-select-wrap"),
+  trainSelectTrigger: document.getElementById("train-select-trigger"),
+  trainTriggerLabel: document.getElementById("train-trigger-label"),
+  trainListbox: document.getElementById("train-listbox"),
+  datePickerWrap: document.getElementById("date-picker-wrap"),
+  datePickerTrigger: document.getElementById("date-picker-trigger"),
+  dateTriggerLabel: document.getElementById("date-trigger-label"),
+  datePopover: document.getElementById("date-popover"),
+  dateMonthLabel: document.getElementById("date-month-label"),
+  datePrevMonth: document.getElementById("date-prev-month"),
+  dateNextMonth: document.getElementById("date-next-month"),
+  dateGrid: document.getElementById("date-grid"),
+  dateClearBtn: document.getElementById("date-clear-btn"),
+  dateTodayBtn: document.getElementById("date-today-btn"),
+  liveVisibilityBadge: document.getElementById("live-visibility-badge"),
+  liveVisibilityBadgeText: document.getElementById("live-visibility-badge-text"),
+  delayFootnote: document.getElementById("delay-footnote"),
 };
 
 function getDefaultJourneyDateISO() {
@@ -199,6 +237,9 @@ function renderNotRunningState(params) {
   elements.earlyEstimateBadge.hidden = true;
   elements.normalResultContent.hidden = true;
   elements.notRunningPanel.hidden = false;
+  if (elements.liveVisibilityBadge) {
+    elements.liveVisibilityBadge.hidden = true;
+  }
 }
 
 function renderPrediction(data, options = {}) {
@@ -238,8 +279,13 @@ function renderPrediction(data, options = {}) {
     Number(data.route_percent) === 0;
   elements.earlyEstimateBadge.hidden = !isNotStarted;
 
-  elements.verdictBanner.className = `verdict-banner ${verdict.className}`;
+  elements.verdictBanner.className = `frost-hairline verdict-banner ${verdict.className} ${verdict.stateClass}`;
+  elements.resultCard.classList.remove("state-safe", "state-tight", "state-missed");
+  elements.resultCard.classList.add(verdict.stateClass);
   elements.verdictIcon.textContent = verdict.icon;
+  if (elements.verdictPhIcon) {
+    elements.verdictPhIcon.className = verdict.phIcon;
+  }
   elements.verdictText.textContent = verdict.label;
 
   const confidence = String(data.confidence || SAMPLE_RESPONSE.confidence);
@@ -253,11 +299,72 @@ function renderPrediction(data, options = {}) {
   elements.bufferRemainingDisplay.textContent =
     `Your ${bufferMinutes} min buffer becomes ${formatSignedMinutes(orderedRemLow)} to ${formatSignedMinutes(orderedRemHigh)} min`;
 
+  // Update visual depletion gauge & buffer split bar
+  const maxDelay = Number.isFinite(Number(data.delay_range_max))
+    ? Number(data.delay_range_max)
+    : SAMPLE_RESPONSE.delay_range_max;
+  const depletionPct = bufferMinutes > 0
+    ? Math.max(8, Math.min(100, Math.round((maxDelay / bufferMinutes) * 100)))
+    : 100;
+  if (elements.gaugeFill) {
+    elements.gaugeFill.style.width = `${depletionPct}%`;
+  }
+  if (elements.gaugeCaption) {
+    elements.gaugeCaption.textContent =
+      depletionPct >= 100 ? "100% BUFFER DEPLETED" : `${depletionPct}% BUFFER CONSUMED`;
+  }
+  if (elements.bufferRiskBar && elements.bufferSafeBar) {
+    const span = Math.max(1, orderedRemHigh - orderedRemLow);
+    const riskRatio = orderedRemHigh <= 0
+      ? 100
+      : orderedRemLow >= 0
+        ? 0
+        : Math.round((Math.abs(orderedRemLow) / span) * 100);
+    elements.bufferRiskBar.style.width = `${riskRatio}%`;
+    elements.bufferSafeBar.style.width = `${100 - riskRatio}%`;
+  }
+
+  if (elements.delayFootnote) {
+    elements.delayFootnote.textContent =
+      data.seeded_replay === true
+        ? "Recorded fog-day replay — labelled demo data"
+        : "Based on live status, fog visibility & 8-day fog log";
+  }
+
   const visibility = Number.isFinite(Number(data.delhi_visibility_m))
     ? Math.round(Number(data.delhi_visibility_m))
     : SAMPLE_RESPONSE.delhi_visibility_m;
   const fogLabel = String(data.fog_label || SAMPLE_RESPONSE.fog_label);
   elements.visibilityDisplay.textContent = `Delhi visibility: ${visibility} m — ${fogLabel}`;
+
+  if (elements.liveVisibilityBadge && elements.liveVisibilityBadgeText) {
+    if (!isSample && Number.isFinite(Number(data.delhi_visibility_m))) {
+      elements.liveVisibilityBadgeText.textContent = `Delhi visibility: ${visibility} m`;
+      elements.liveVisibilityBadge.hidden = false;
+    } else {
+      elements.liveVisibilityBadge.hidden = true;
+    }
+  }
+
+  if (elements.mobileHeaderVis) {
+    elements.mobileHeaderVis.textContent = `${visibility} m`;
+  }
+  if (elements.mobileEnvVis) {
+    elements.mobileEnvVis.textContent = `Delhi visibility: ${visibility} m`;
+  }
+  if (elements.mobileEnvLabel) {
+    elements.mobileEnvLabel.textContent = fogLabel.toUpperCase();
+  }
+  if (elements.fogMeterLabel) {
+    elements.fogMeterLabel.textContent = fogLabel.toUpperCase().replace(/\s+FOG$/, "");
+  }
+  if (elements.fogBars) {
+    const activeBars = visibility <= 200 ? 5 : visibility <= 500 ? 4 : visibility <= 900 ? 3 : visibility <= 1500 ? 2 : 1;
+    const bars = elements.fogBars.querySelectorAll(".fog-bar");
+    bars.forEach((bar, idx) => {
+      bar.className = idx < activeBars ? `fog-bar is-active-${idx + 1}` : "fog-bar";
+    });
+  }
 
   elements.alternateDisplay.textContent = String(data.alternate || SAMPLE_RESPONSE.alternate);
 }
@@ -307,9 +414,11 @@ async function fetchPrediction(params, options = {}) {
 async function runPrediction(params, options = {}) {
   const { replay = false } = options;
   lastSubmittedParams = params;
+  const requestKey = `${params.train}|${params.date}|${params.buffer}|${replay}`;
 
   if (!API_BASE.trim()) {
     renderPrediction(SAMPLE_RESPONSE, { isSample: true, fallbackWarning: false });
+    lastCompletedKey = requestKey;
     return;
   }
 
@@ -317,7 +426,9 @@ async function runPrediction(params, options = {}) {
   try {
     const prediction = await fetchPrediction(params, { replay });
     renderPrediction(prediction, { isSample: false, fallbackWarning: false });
+    lastCompletedKey = requestKey;
   } catch (err) {
+    lastCompletedKey = null;
     if (err instanceof ApiNotRunningError) {
       renderNotRunningState(params);
     } else {
@@ -328,11 +439,285 @@ async function runPrediction(params, options = {}) {
   }
 }
 
+function formatShortDate(isoDate) {
+  if (!isoDate) return "";
+  const parts = isoDate.split("-");
+  if (parts.length !== 3) return isoDate;
+  const parsed = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+  if (Number.isNaN(parsed.getTime())) return isoDate;
+  return parsed.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+}
+
+function updateMobileSummary(params) {
+  if (!elements.mobileSummaryText || !params) return;
+  const shortDate = formatShortDate(params.date);
+  elements.mobileSummaryText.textContent = `${params.train} · ${shortDate} · ${params.buffer}m`;
+}
+
+function syncBufferChips(activeValue) {
+  if (!elements.bufferChips) return;
+  const numericVal = Number(activeValue);
+  elements.bufferChips.forEach((chip) => {
+    const chipVal = Number(chip.dataset.buffer);
+    chip.classList.toggle("is-active", Number.isFinite(numericVal) && chipVal === numericVal);
+  });
+}
+
+function syncHowItWorksAccordion() {
+  if (!elements.howDetails) return;
+  elements.howDetails.open = window.innerWidth > 768;
+}
+
+function initCustomTrainSelect() {
+  const selectEl = elements.trainInput;
+  const trigger = elements.trainSelectTrigger;
+  const label = elements.trainTriggerLabel;
+  const listbox = elements.trainListbox;
+  const wrap = elements.trainSelectWrap;
+  if (!selectEl || !trigger || !label || !listbox || !wrap) return;
+
+  function renderOptions() {
+    listbox.innerHTML = "";
+    Array.from(selectEl.options).forEach((opt) => {
+      const li = document.createElement("li");
+      li.className = "custom-option";
+      li.setAttribute("role", "option");
+      li.dataset.value = opt.value;
+      const isSelected = opt.value === selectEl.value;
+      li.setAttribute("aria-selected", String(isSelected));
+
+      const textSpan = document.createElement("span");
+      textSpan.textContent = opt.textContent.trim();
+      li.appendChild(textSpan);
+
+      if (isSelected) {
+        const icon = document.createElement("i");
+        icon.className = "ph ph-check custom-option-check";
+        icon.setAttribute("aria-hidden", "true");
+        li.appendChild(icon);
+      }
+
+      li.addEventListener("click", () => {
+        selectEl.value = opt.value;
+        selectEl.dispatchEvent(new Event("change", { bubbles: true }));
+        syncFromSelect();
+        closeList();
+      });
+
+      listbox.appendChild(li);
+    });
+  }
+
+  function syncFromSelect() {
+    const selectedOpt = selectEl.options[selectEl.selectedIndex];
+    label.textContent = selectedOpt ? selectedOpt.textContent.trim() : "";
+    renderOptions();
+  }
+
+  function openList() {
+    if (elements.datePopover) {
+      elements.datePopover.hidden = true;
+      elements.datePickerTrigger?.setAttribute("aria-expanded", "false");
+    }
+    listbox.hidden = false;
+    trigger.setAttribute("aria-expanded", "true");
+  }
+
+  function closeList() {
+    listbox.hidden = true;
+    trigger.setAttribute("aria-expanded", "false");
+  }
+
+  trigger.addEventListener("click", () => {
+    const isOpen = !listbox.hidden;
+    if (isOpen) closeList();
+    else openList();
+  });
+
+  document.addEventListener("click", (e) => {
+    if (!wrap.contains(e.target)) closeList();
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeList();
+  });
+
+  syncFromSelect();
+}
+
+function initCustomDatePicker() {
+  const inputEl = elements.dateInput;
+  const trigger = elements.datePickerTrigger;
+  const label = elements.dateTriggerLabel;
+  const popover = elements.datePopover;
+  const monthLabel = elements.dateMonthLabel;
+  const prevBtn = elements.datePrevMonth;
+  const nextBtn = elements.dateNextMonth;
+  const grid = elements.dateGrid;
+  const clearBtn = elements.dateClearBtn;
+  const todayBtn = elements.dateTodayBtn;
+  const wrap = elements.datePickerWrap;
+  if (!inputEl || !trigger || !label || !popover || !grid || !wrap) return;
+
+  let viewDate = parseISODate(inputEl.value) || new Date();
+
+  function parseISODate(iso) {
+    if (!iso) return null;
+    const parts = iso.split("-");
+    if (parts.length !== 3) return null;
+    const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+    return Number.isNaN(d.getTime()) ? null : d;
+  }
+
+  function toISODate(d) {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
+
+  function updateTriggerLabel() {
+    const d = parseISODate(inputEl.value);
+    if (!d) {
+      label.textContent = "Select date";
+      return;
+    }
+    label.textContent = d.toLocaleDateString("en-GB", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    });
+  }
+
+  function renderCalendar() {
+    const year = viewDate.getFullYear();
+    const month = viewDate.getMonth();
+    monthLabel.textContent = viewDate.toLocaleDateString("en-US", {
+      month: "long",
+      year: "numeric",
+    });
+
+    const firstDay = new Date(year, month, 1);
+    const startOffset = firstDay.getDay();
+    const gridStart = new Date(year, month, 1 - startOffset);
+
+    const todayISO = toISODate(new Date());
+    const selectedISO = inputEl.value;
+
+    grid.innerHTML = "";
+    for (let i = 0; i < 42; i++) {
+      const cellDate = new Date(
+        gridStart.getFullYear(),
+        gridStart.getMonth(),
+        gridStart.getDate() + i
+      );
+      const cellISO = toISODate(cellDate);
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "date-day-btn";
+      btn.textContent = String(cellDate.getDate());
+      btn.setAttribute("aria-label", cellDate.toDateString());
+
+      if (cellDate.getMonth() !== month) btn.classList.add("is-outside");
+      if (cellISO === todayISO) btn.classList.add("is-today");
+      if (cellISO === selectedISO) {
+        btn.classList.add("is-selected");
+        btn.setAttribute("aria-selected", "true");
+      }
+
+      btn.addEventListener("click", () => {
+        inputEl.value = cellISO;
+        viewDate = new Date(cellDate.getFullYear(), cellDate.getMonth(), 1);
+        inputEl.dispatchEvent(new Event("input", { bubbles: true }));
+        updateTriggerLabel();
+        renderCalendar();
+        closePopover();
+      });
+
+      grid.appendChild(btn);
+    }
+  }
+
+  function openPopover() {
+    if (elements.trainListbox) {
+      elements.trainListbox.hidden = true;
+      elements.trainSelectTrigger?.setAttribute("aria-expanded", "false");
+    }
+    const current = parseISODate(inputEl.value);
+    if (current) {
+      viewDate = new Date(current.getFullYear(), current.getMonth(), 1);
+    }
+    renderCalendar();
+    popover.hidden = false;
+    trigger.setAttribute("aria-expanded", "true");
+  }
+
+  function closePopover() {
+    popover.hidden = true;
+    trigger.setAttribute("aria-expanded", "false");
+  }
+
+  trigger.addEventListener("click", () => {
+    const isOpen = !popover.hidden;
+    if (isOpen) closePopover();
+    else openPopover();
+  });
+
+  prevBtn?.addEventListener("click", () => {
+    viewDate = new Date(viewDate.getFullYear(), viewDate.getMonth() - 1, 1);
+    renderCalendar();
+  });
+
+  nextBtn?.addEventListener("click", () => {
+    viewDate = new Date(viewDate.getFullYear(), viewDate.getMonth() + 1, 1);
+    renderCalendar();
+  });
+
+  clearBtn?.addEventListener("click", () => {
+    inputEl.value = "";
+    inputEl.dispatchEvent(new Event("input", { bubbles: true }));
+    updateTriggerLabel();
+    renderCalendar();
+    closePopover();
+  });
+
+  todayBtn?.addEventListener("click", () => {
+    const now = new Date();
+    inputEl.value = toISODate(now);
+    viewDate = new Date(now.getFullYear(), now.getMonth(), 1);
+    inputEl.dispatchEvent(new Event("input", { bubbles: true }));
+    updateTriggerLabel();
+    renderCalendar();
+    closePopover();
+  });
+
+  document.addEventListener("click", (e) => {
+    if (!wrap.contains(e.target)) closePopover();
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closePopover();
+  });
+
+  updateTriggerLabel();
+}
+
 async function handleFormSubmit(event) {
   event.preventDefault();
 
   const params = validateForm();
   if (!params) return;
+
+  updateMobileSummary(params);
+  if (window.innerWidth <= 768) {
+    document.body.classList.add("show-result");
+    window.scrollTo({ top: 0 });
+  }
+
+  const requestKey = `${params.train}|${params.date}|${params.buffer}|false`;
+  if (lastCompletedKey === requestKey && elements.resultCard.getAttribute("aria-busy") !== "true") {
+    return;
+  }
 
   await runPrediction(params, { replay: false });
 }
@@ -361,10 +746,36 @@ function init() {
   elements.bufferInput.addEventListener("input", () => {
     const raw = elements.bufferInput.value.trim();
     const num = Number(raw);
+    syncBufferChips(num);
     if (raw !== "" && Number.isFinite(num) && num >= 0) {
       setFieldError(elements.bufferInput, elements.bufferError, "");
     }
   });
+
+  if (elements.bufferChips) {
+    elements.bufferChips.forEach((chip) => {
+      chip.addEventListener("click", () => {
+        const val = chip.dataset.buffer;
+        if (!val) return;
+        elements.bufferInput.value = val;
+        setFieldError(elements.bufferInput, elements.bufferError, "");
+        syncBufferChips(val);
+      });
+    });
+  }
+
+  if (elements.mobileEditBtn) {
+    elements.mobileEditBtn.addEventListener("click", () => {
+      document.body.classList.remove("show-result");
+      window.scrollTo({ top: 0 });
+    });
+  }
+
+  syncBufferChips(elements.bufferInput.value);
+  syncHowItWorksAccordion();
+  window.addEventListener("resize", syncHowItWorksAccordion);
+  initCustomTrainSelect();
+  initCustomDatePicker();
 
   elements.form.addEventListener("submit", handleFormSubmit);
 
@@ -375,8 +786,14 @@ function init() {
     }
   });
 
-  // Show sample prediction immediately on load so the page always demos well.
-  renderPrediction(SAMPLE_RESPONSE, { isSample: true, fallbackWarning: false });
+  // Auto-run the live /predict check on page load with default selections.
+  const initialParams = {
+    train: elements.trainInput.value.trim() || SAMPLE_RESPONSE.train,
+    date: elements.dateInput.value.trim() || getDefaultJourneyDateISO(),
+    buffer: Number(elements.bufferInput.value) || SAMPLE_RESPONSE.buffer_minutes,
+  };
+  updateMobileSummary(initialParams);
+  runPrediction(initialParams, { replay: false });
 }
 
 init();
