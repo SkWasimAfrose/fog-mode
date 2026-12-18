@@ -1685,11 +1685,12 @@ body {
 
   .mobile-env-strip {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: var(--gutter-sm);
+    gap: 6px 10px;
     margin-top: 4px;
-    padding: 10px 12px;
+    padding: 9px 12px;
     border-radius: var(--radius-md);
     background: var(--canvas-deep);
     border: 1px solid var(--glass-border);
@@ -1699,20 +1700,26 @@ body {
     display: flex;
     align-items: center;
     gap: 6px;
-    font-size: 12px;
+    font-size: 11.5px;
+    line-height: 16px;
     color: var(--on-surface-variant);
+    white-space: nowrap;
   }
 
-  .mobile-env-left i {
-    font-size: 16px;
-    color: var(--primary);
+  .mobile-env-left i,
+  .condition-icon {
+    display: none;
   }
 
   .mobile-env-tag {
     font-family: var(--font-mono);
-    font-size: 11px;
-    font-weight: 500;
+    font-size: 10.5px;
+    line-height: 14px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
     color: var(--primary);
+    white-space: nowrap;
+    flex-shrink: 0;
   }
 
   /* Default mobile state: show Input View, hide Result View & How-it-works */
