@@ -143,7 +143,8 @@ def maybe_send_alert(result):
             TopicArn=topic,
             Subject=f"Fog Mode: connection risk for train {result['train']}",
             Message=(
-                f"{result['train_name']} ({result['train']}) predicted "
+                ("[Recorded replay demo] " if result.get("seeded_replay") else "")
+                + f"{result['train_name']} ({result['train']}) predicted "
                 f"{result['delay_range_min']}-{result['delay_range_max']} min late "
                 f"({result['fog_label']}, confidence {result['confidence']}). "
                 f"Your {result['buffer_minutes']} min buffer becomes "
@@ -177,7 +178,10 @@ def lambda_handler(event, context):
         buffer_minutes = 45
 
     if params.get("replay") == "1":
-        return response(200, replay_result(train, buffer_minutes))
+        result = replay_result(train, buffer_minutes)
+        if params.get("alert") == "1":
+            result["alert_sent"] = maybe_send_alert(result)
+        return response(200, result)
 
     url = f"{RAILWAY_BASE}/v1/train/{train}/status"
     if date:
